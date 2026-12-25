@@ -17,7 +17,6 @@ import {
   containedId,
   coveredPods,
   cutOffByPolicy,
-  MARK,
   PatchedRow,
   patchedRows,
   routesSummary,
@@ -25,6 +24,7 @@ import {
   sensorCoverage,
   TrafficPolicy,
   trafficPolicy,
+  ZOORIK_POLICY_SELECTOR,
 } from './guard';
 import { NetworkPolicyData, NodeData, PodData } from './kube';
 import { readProblem } from './problems';
@@ -34,8 +34,6 @@ import { NotInstalled, zoorikLinks } from './states';
 import { isLive } from './usage';
 
 const { DaemonSet, NetworkPolicy, Node } = K8s.ResourceClasses;
-
-const ZOORIK_POLICIES = { labelSelector: `${MARK.partOf}=zoorik-agent` };
 
 function appText(app?: AppRef): string {
   return app ? appKey(app) : 'Not known';
@@ -104,7 +102,7 @@ export function SecurityPage() {
   const cluster = useZoorikCluster();
   const [recommendations, agentError] = Recommendation.useList();
   const { pods, podData, appOf, problem } = usePodsWithApps();
-  const [policies, policyError] = NetworkPolicy.useList(ZOORIK_POLICIES);
+  const [policies, policyError] = NetworkPolicy.useList({ labelSelector: ZOORIK_POLICY_SELECTOR });
 
   const policyData = useMemo(
     () => (policies ?? []).map(item => item.jsonData as NetworkPolicyData),

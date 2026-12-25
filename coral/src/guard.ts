@@ -18,10 +18,13 @@ export const MARK = {
 } as const;
 
 const PART_OF_AGENT = 'zoorik-agent';
+/** The label selector of every network policy Zoorik writes. */
+export const ZOORIK_POLICY_SELECTOR = `${MARK.partOf}=${PART_OF_AGENT}`;
 const BLOCK_ON = 'on';
 const CONTAINED_PREFIX = 'zoorik-contained-';
 const TRAFFIC_PREFIX = 'zoorik-traffic-';
 const GUARD_PATH = '/guard/';
+const DIGEST = '@sha256:';
 
 export const SENSOR = { namespace: 'zoorik-threat-sensor', name: 'zoorik-threat-sensor' } as const;
 
@@ -33,7 +36,7 @@ const BLOCK_RULES: Record<string, string> = {
   metadata: 'Call to the cloud metadata address',
 };
 
-export type ImageChange = 'patched' | 'pinned';
+export type ImageChange = 'patched' | 'pinned' | 'replaced';
 
 export interface ReplacedImage {
   container: string;
@@ -50,9 +53,23 @@ function repositoryOf(image: string): string {
 }
 
 /**
+ * A patched image moves to Zoorik's guard/ path in the registry; an image whose tag Zoorik pinned
+ * keeps its repository and names a digest. Any other change, or a container the pod no longer runs,
+ * is only known to be replaced.
+ */
+function changeOf(was: string, now?: string): ImageChange {
+  if (now === undefined) {
+    return 'replaced';
+  }
+  if (repositoryOf(now) === repositoryOf(was)) {
+    return now.includes(DIGEST) ? 'pinned' : 'replaced';
+  }
+  return now.includes(GUARD_PATH) ? 'patched' : 'replaced';
+}
+
+/**
  * The images Zoorik replaced in a pod, from its patched-from annotation ("container=old image",
- * comma-joined). A patched image moves to Zoorik's guard/ path in the registry; an image whose tag
- * Zoorik pinned to its digest keeps its repository.
+ * comma-joined).
  */
 export function replacedImages(pod: PodData): ReplacedImage[] {
   const written = pod.metadata.annotations?.[MARK.patchedFrom] ?? '';
@@ -66,15 +83,14 @@ export function replacedImages(pod: PodData): ReplacedImage[] {
       const container = pair.slice(0, at);
       const was = pair.slice(at + 1);
       const now = containers.find(c => c.name === container)?.image;
-      const moved = now !== undefined && repositoryOf(now) !== repositoryOf(was);
-      const change: ImageChange = moved && now.includes(GUARD_PATH) ? 'patched' : 'pinned';
-      return { container, was, now, change };
+      return { container, was, now, change: changeOf(was, now) };
     });
 }
 
 export const CHANGE_WORDS: Record<ImageChange, string> = {
   patched: 'Patched',
   pinned: 'Tag pinned to its digest',
+  replaced: 'Replaced',
 };
 
 /** The id Zoorik gave a pod it cut off during an attack, or undefined. */

@@ -16,6 +16,7 @@ import {
   trafficId,
   trafficPolicy,
   unwatchedReason,
+  ZOORIK_POLICY_SELECTOR,
 } from './guard';
 import { NetworkPolicyData, NodeData, PodData } from './kube';
 
@@ -74,9 +75,23 @@ describe('replacedImages', () => {
     expect(replacedImages(broken)).toEqual([]);
   });
 
-  it('leaves the new image unknown when the container is gone', () => {
+  it('says only replaced when the container is gone', () => {
     const gone = pod('a', { annotations: { 'coral.zoorik.com/guard-patched-from': 'old=img:1' } });
-    expect(replacedImages(gone)[0]).toMatchObject({ now: undefined, change: 'pinned' });
+    expect(replacedImages(gone)[0]).toMatchObject({ now: undefined, change: 'replaced' });
+  });
+
+  it('says only replaced for a new repository outside guard/, or a same tag with no digest', () => {
+    const moved = pod(
+      'a',
+      { annotations: { 'coral.zoorik.com/guard-patched-from': 'app=reg/web:1,side=reg/side:1' } },
+      {
+        containers: [
+          { name: 'app', image: 'other/web@sha256:aaa' },
+          { name: 'side', image: 'reg/side:2' },
+        ],
+      }
+    );
+    expect(replacedImages(moved).map(image => image.change)).toEqual(['replaced', 'replaced']);
   });
 });
 
@@ -158,6 +173,10 @@ describe('Zoorik network policies', () => {
       ...extra,
     } as NetworkPolicyData;
   }
+
+  it('selects the policies the agent labels as its own', () => {
+    expect(ZOORIK_POLICY_SELECTOR).toBe('app.kubernetes.io/part-of=zoorik-agent');
+  });
 
   it('reads a policy Zoorik wrote from traffic', () => {
     expect(trafficPolicy(policy('zoorik-traffic-deadbeef'))).toEqual({

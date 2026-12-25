@@ -14,11 +14,11 @@ import {
   blockingRows,
   CHANGE_WORDS,
   coveredPods,
-  MARK,
   patchedRows,
   routeText,
   TrafficPolicy,
   trafficPolicy,
+  ZOORIK_POLICY_SELECTOR,
 } from './guard';
 import { NetworkPolicyData, PodData } from './kube';
 import { readProblem } from './problems';
@@ -130,7 +130,7 @@ function SecuritySection({ app, pods }: { app: AppRef; pods: PodData[] }) {
   const cluster = useZoorikCluster();
   const [policies, policyError] = NetworkPolicy.useList({
     namespace: app.namespace,
-    labelSelector: `${MARK.partOf}=zoorik-agent`,
+    labelSelector: ZOORIK_POLICY_SELECTOR,
   });
   const ownApp = () => app;
   const replaced = patchedRows(pods, ownApp);
@@ -164,7 +164,7 @@ function SecuritySection({ app, pods }: { app: AppRef; pods: PodData[] }) {
             name: 'Network policy',
             value: `${policy.name}, applies to ${coveredPods(policy, pods)} of ${pods.length} pods`,
           },
-          ...policy.routes.map(route => ({ name: 'Allowed traffic', value: routeText(route) })),
+          ...policy.routes.map(route => ({ name: 'Traffic learned', value: routeText(route) })),
         ]
       : []),
   ];
