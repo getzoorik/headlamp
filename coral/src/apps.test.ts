@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   appKey,
   appOf,
+  appOfWorkload,
   controllerOf,
   groupByApp,
   parentsOf,
   parseAppKey,
+  podsOf,
   sameApp,
   WORKLOAD_KINDS,
 } from './apps';
@@ -25,6 +27,7 @@ const parents = parentsOf([
   { kind: 'ReplicaSet', ...owned('canary-5b4c', 'Rollout', 'canary') },
   { kind: 'ReplicaSet', ...owned('bare-rs') },
   { kind: 'Job', ...owned('report-28911', 'CronJob', 'report') },
+  { kind: 'Job', ...owned('report-28912', 'CronJob', 'report') },
   { kind: 'Job', ...owned('once') },
 ]);
 
@@ -87,6 +90,43 @@ describe('appOf', () => {
       'shop/DaemonSet/agent'
     );
     expect(appKey(appOf(owned('debug'), parents))).toBe('shop/Pod/debug');
+  });
+});
+
+describe('appOfWorkload', () => {
+  it('counts a Job a CronJob runs in the CronJob, and any other workload in itself', () => {
+    expect(appKey(appOfWorkload({ kind: 'Job', ...owned('report-1', 'CronJob', 'report') }))).toBe(
+      'shop/CronJob/report'
+    );
+    expect(appKey(appOfWorkload({ kind: 'Job', ...owned('once') }))).toBe('shop/Job/once');
+    expect(
+      appKey(appOfWorkload({ kind: 'Deployment', ...owned('web', 'Operator', 'stack') }))
+    ).toBe('shop/Deployment/web');
+  });
+});
+
+describe('podsOf', () => {
+  const app = (pod: ReturnType<typeof owned>) => appOf(pod, parents);
+  const pods = [
+    owned('report-28911-q', 'Job', 'report-28911'),
+    owned('report-28912-r', 'Job', 'report-28912'),
+    owned('web-7d9f-abcde', 'ReplicaSet', 'web-7d9f'),
+    owned('db-0', 'StatefulSet', 'db'),
+  ];
+  const names = (found: ReturnType<typeof owned>[]) => found.map(pod => pod.metadata.name);
+
+  it('gives a Job a CronJob runs only the pods it controls', () => {
+    const job = { namespace: 'shop', kind: 'Job', name: 'report-28911' };
+    expect(names(podsOf(pods, job, app))).toEqual(['report-28911-q']);
+  });
+
+  it('gives a CronJob or a Deployment the pods of its app', () => {
+    const cronJob = { namespace: 'shop', kind: 'CronJob', name: 'report' };
+    expect(names(podsOf(pods, cronJob, app))).toEqual(['report-28911-q', 'report-28912-r']);
+    const web = { namespace: 'shop', kind: 'Deployment', name: 'web' };
+    expect(names(podsOf(pods, web, app))).toEqual(['web-7d9f-abcde']);
+    const db = { namespace: 'other', kind: 'StatefulSet', name: 'db' };
+    expect(podsOf(pods, db, app)).toEqual([]);
   });
 });
 

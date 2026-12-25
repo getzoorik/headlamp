@@ -6,9 +6,10 @@ import {
   SectionBox,
   SimpleTable,
 } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
+import type { KubeObject } from '@kinvolk/headlamp-plugin/lib/K8s/KubeObject';
 import { Typography } from '@mui/material';
 import { useMemo } from 'react';
-import { AppRef, sameApp } from './apps';
+import { appOfWorkload, AppRef, podsOf, sameApp } from './apps';
 import { usePodsWithApps, usePodUsage } from './data';
 import {
   blockingRows,
@@ -21,7 +22,7 @@ import {
   ZOORIK_POLICY_SELECTOR,
 } from './guard';
 import { NetworkPolicyData, PodData } from './kube';
-import { readProblem } from './problems';
+import { ReadError, readProblem } from './problems';
 import {
   ContainerRow,
   containerRows,
@@ -35,20 +36,23 @@ import {
 } from './recommendation';
 import { Recommendation } from './resources';
 import { useZoorikCluster } from './settings';
-import { zoorikLinks } from './states';
+import { AppLink, zoorikLinks } from './states';
 import { appUsage, isLive, outOfMemoryText, usedText } from './usage';
 
 const { NetworkPolicy } = K8s.ResourceClasses;
 
-function OptimizationSection({ workload, app }: { workload: WorkloadData; app: AppRef }) {
+interface OptimizationProps {
+  workload: WorkloadData;
+  app: AppRef;
+  items: KubeObject[] | null;
+  error: ReadError | null;
+}
+
+function OptimizationSection({ workload, app, items, error }: OptimizationProps) {
   const cluster = useZoorikCluster();
-  const [items, error] = Recommendation.useList({ namespace: app.namespace });
   const title = 'Zoorik optimization';
   const links = { actions: zoorikLinks(cluster, ['optimization'], app) };
 
-  if (!items && !error) {
-    return <Loader title="Reading Zoorik's recommendation" />;
-  }
   if (error) {
     return (
       <SectionBox title={title}>
@@ -184,23 +188,38 @@ export function WorkloadSection({ resource }: { resource: { jsonData: WorkloadDa
   const workload = resource.jsonData;
   const { kind } = workload;
   const { name, namespace = '' } = workload.metadata;
-  const app = useMemo<AppRef>(() => ({ namespace, kind, name }), [namespace, kind, name]);
-  const [recommendations, crdError] = Recommendation.useList({ namespace: app.namespace });
-  const { pods, podData, appOf, problem } = usePodsWithApps(app.namespace);
-  const own = useMemo(
-    () => podData.filter(pod => isLive(pod) && sameApp(appOf(pod), app)),
-    [podData, appOf, app]
-  );
+  const self = useMemo<AppRef>(() => ({ namespace, kind, name }), [namespace, kind, name]);
+  const [recommendations, crdError] = Recommendation.useList({ namespace });
+  const { pods, podData, appOf, problem } = usePodsWithApps(namespace);
+  const own = useMemo(() => podsOf(podData.filter(isLive), self, appOf), [podData, self, appOf]);
   const zoorik = crdError?.status !== 404;
+  const app = appOfWorkload(workload);
+  const counted = sameApp(app, self);
 
   if ((!pods && !problem) || (!recommendations && !crdError)) {
     return <Loader title="Reading this workload's pods" />;
   }
   return (
     <>
-      {zoorik && <OptimizationSection workload={workload} app={app} />}
-      <UsageSection namespace={app.namespace} pods={own} problem={problem} />
-      {zoorik && <SecuritySection app={app} pods={own} />}
+      {zoorik && counted && (
+        <OptimizationSection
+          workload={workload}
+          app={self}
+          items={recommendations}
+          error={crdError}
+        />
+      )}
+      {zoorik && !counted && (
+        <SectionBox title="Zoorik">
+          Zoorik counts this {kind} in{' '}
+          <AppLink app={app}>
+            {app.kind} {app.name}
+          </AppLink>
+          .
+        </SectionBox>
+      )}
+      <UsageSection namespace={namespace} pods={own} problem={problem} />
+      {zoorik && counted && <SecuritySection app={self} pods={own} />}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { AppRef } from './apps';
-import { Container, Quantity } from './kube';
+import { Container, Meta, Quantity } from './kube';
 import { quantityText } from './quantity';
 
 /* The Recommendation objects (recommendations.coral.zoorik.com) the agent keeps, and their words. */
@@ -211,7 +211,7 @@ export function targetOf(item: RecommendationData): AppRef | undefined {
 
 export interface WorkloadData {
   kind: string;
-  metadata: { name: string; namespace?: string };
+  metadata: Meta;
   spec?: {
     template?: { spec?: { containers?: Container[] } };
     jobTemplate?: { spec?: { template?: { spec?: { containers?: Container[] } } } };

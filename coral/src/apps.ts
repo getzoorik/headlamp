@@ -41,8 +41,22 @@ export function controllerOf(owners?: OwnerReference[]): OwnerReference | undefi
   return owners?.find(owner => owner.controller === true);
 }
 
-/** The ReplicaSets' and Jobs' own controllers, by namespace/Kind/name. */
-export type Parents = Map<string, OwnerReference | undefined>;
+/**
+ * The app Zoorik counts a workload in: a ReplicaSet's or Job's own controller (a Deployment, an Argo
+ * Rollout, a CronJob) when it has one, else the workload itself.
+ */
+export function appOfWorkload(workload: { kind: string; metadata: Meta }): AppRef {
+  const namespace = workload.metadata.namespace ?? '';
+  const controller = PARENT_KINDS.has(workload.kind)
+    ? controllerOf(workload.metadata.ownerReferences)
+    : undefined;
+  return controller
+    ? { namespace, kind: controller.kind, name: controller.name }
+    : { namespace, kind: workload.kind, name: workload.metadata.name };
+}
+
+/** The ReplicaSets' and Jobs' apps, by their own namespace/Kind/name. */
+export type Parents = Map<string, AppRef>;
 
 export function parentsOf(objects: { kind: string; metadata: Meta }[]): Parents {
   return new Map(
@@ -52,7 +66,7 @@ export function parentsOf(objects: { kind: string; metadata: Meta }[]): Parents 
         kind: object.kind,
         name: object.metadata.name,
       }),
-      controllerOf(object.metadata.ownerReferences),
+      appOfWorkload(object),
     ])
   );
 }
@@ -63,19 +77,31 @@ export function appOf(pod: { metadata: Meta }, parents: Parents): AppRef {
   if (!controller) {
     return { namespace, kind: 'Pod', name: pod.metadata.name };
   }
-  if (!PARENT_KINDS.has(controller.kind)) {
-    return { namespace, kind: controller.kind, name: controller.name };
-  }
-  const grandparent = parents.get(
-    appKey({ namespace, kind: controller.kind, name: controller.name })
-  );
-  return grandparent
-    ? { namespace, kind: grandparent.kind, name: grandparent.name }
-    : { namespace, kind: controller.kind, name: controller.name };
+  const owner = { namespace, kind: controller.kind, name: controller.name };
+  return parents.get(appKey(owner)) ?? owner;
 }
 
 export function sameApp(a: AppRef, b: AppRef): boolean {
   return appKey(a) === appKey(b);
+}
+
+/**
+ * A workload's own pods: those it controls, and those whose app it is (a Deployment's, through its
+ * ReplicaSets). A Job a CronJob runs owns its pods, though Zoorik counts them in the CronJob.
+ */
+export function podsOf<T extends { metadata: Meta }>(
+  pods: T[],
+  workload: AppRef,
+  app: (pod: T) => AppRef
+): T[] {
+  return pods.filter(pod => {
+    const controller = controllerOf(pod.metadata.ownerReferences);
+    const controlled =
+      (pod.metadata.namespace ?? '') === workload.namespace &&
+      controller?.kind === workload.kind &&
+      controller.name === workload.name;
+    return controlled || sameApp(app(pod), workload);
+  });
 }
 
 /** Items grouped by their app, in the order each app is first met. */

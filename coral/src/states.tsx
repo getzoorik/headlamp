@@ -1,4 +1,6 @@
+import { Link as HeadlampLink } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import { Link, Typography } from '@mui/material';
+import { ReactNode } from 'react';
 import { AppRef } from './apps';
 import { actions, Page, ZOORIK_HOME, ZoorikCluster } from './links';
 
@@ -17,6 +19,29 @@ export function zoorikLinks(cluster: ZoorikCluster | undefined, pages: Page[], a
         ...links,
       ]
     : links;
+}
+
+/* The app kinds Headlamp has a details page for, each under a route named after the kind. */
+const HEADLAMP_PAGES = new Set([
+  'Deployment',
+  'StatefulSet',
+  'DaemonSet',
+  'Job',
+  'CronJob',
+  'ReplicaSet',
+  'Pod',
+]);
+
+/** An app's name, linked to its page in Headlamp where Headlamp has one. */
+export function AppLink({ app, children }: { app: AppRef; children: ReactNode }) {
+  if (!HEADLAMP_PAGES.has(app.kind)) {
+    return <>{children}</>;
+  }
+  return (
+    <HeadlampLink routeName={app.kind} params={{ namespace: app.namespace, name: app.name }}>
+      {children}
+    </HeadlampLink>
+  );
 }
 
 export function NotInstalled() {

@@ -15,7 +15,8 @@ A **Zoorik** entry in the sidebar has three pages:
 
 On a Deployment, StatefulSet, DaemonSet, Job, CronJob or Argo Rollout page, Zoorik's sections show the
 same for that workload: each container's request next to the one Zoorik recommends, the app's usage, and
-Zoorik's security changes to its pods.
+Zoorik's security changes to its pods. A Job that a CronJob runs shows its own pods' usage, and Zoorik's
+sections are on the CronJob's page.
 
 The plugin shows only what the cluster holds: Kubernetes objects, metrics-server's readings and the marks
 the Zoorik agent writes. It shows no costs or estimates.
