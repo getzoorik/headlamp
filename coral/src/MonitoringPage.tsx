@@ -45,7 +45,10 @@ function usedOnNode(row: NodeRow, resource: Resource): string {
 }
 
 function requestedOnNode(row: NodeRow, resource: Resource): string {
-  return shareText(row.fullness.requested[resource], row.fullness.allocatable[resource], resource);
+  const requested = row.fullness.requested;
+  return requested
+    ? shareText(requested[resource], row.fullness.allocatable[resource], resource)
+    : 'Not known';
 }
 
 export function MonitoringPage() {
@@ -64,11 +67,11 @@ export function MonitoringPage() {
       node,
       fullness: nodeFullness(
         node.jsonData as NodeData,
-        podData,
+        podProblem ? undefined : podData,
         measured.get(node.jsonData.metadata.name)
       ),
     }));
-  }, [nodes, nodeMetrics, podData]);
+  }, [nodes, nodeMetrics, podData, podProblem]);
   const appRows = useMemo<AppRow[]>(
     () =>
       [...groupByApp(podData, appOf).values()]
@@ -86,9 +89,10 @@ export function MonitoringPage() {
   return (
     <>
       <SectionBox title="Nodes">
+        {podProblem && <Typography sx={{ mb: 2 }}>{podProblem}</Typography>}
         {metricsNote && <Typography sx={{ mb: 2 }}>{metricsNote}</Typography>}
         <SimpleTable
-          errorMessage={readProblem(nodeError, 'nodes') ?? podProblem}
+          errorMessage={readProblem(nodeError, 'nodes')}
           emptyMessage="This cluster has no nodes."
           columns={[
             {

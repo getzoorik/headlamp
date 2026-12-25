@@ -143,16 +143,24 @@ export function appUsage(pods: PodData[], usage: Map<string, Amount>): AppUsage 
 
 export interface NodeFullness {
   allocatable: Amount;
-  requested: Amount;
+  /** Undefined when the cluster's pods could not be read. */
+  requested?: Amount;
   /** Undefined when metrics-server has no reading for the node. */
   used?: Amount;
 }
 
-/** How full a node is: its live pods' requests and its measured use, against what it can allocate. */
-export function nodeFullness(node: NodeData, pods: PodData[], metrics?: MetricsData): NodeFullness {
+/**
+ * How full a node is: its live pods' requests and its measured use, against what it can allocate.
+ * Pods are undefined when they could not be read.
+ */
+export function nodeFullness(
+  node: NodeData,
+  pods: PodData[] | undefined,
+  metrics?: MetricsData
+): NodeFullness {
   const name = node.metadata.name;
   const requested = pods
-    .filter(pod => pod.spec?.nodeName === name && isLive(pod))
+    ?.filter(pod => pod.spec?.nodeName === name && isLive(pod))
     .reduce((sum, pod) => plus(sum, podRequests(pod.spec)), ZERO);
   return {
     allocatable: amountOf(node.status?.allocatable),

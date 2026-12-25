@@ -188,10 +188,12 @@ describe('nodeFullness', () => {
       usage: { cpu: '900m', memory: '6Gi' },
     });
     expect(full.allocatable.cpu).toBeCloseTo(3.86);
-    expect(full.requested.cpu).toBeCloseTo(1.5);
-    expect(full.requested.memory).toBe(3 * 2 ** 30);
+    expect(full.requested?.cpu).toBeCloseTo(1.5);
+    expect(full.requested?.memory).toBe(3 * 2 ** 30);
     expect(full.used?.cpu).toBeCloseTo(0.9);
-    expect(shareText(full.requested.cpu, full.allocatable.cpu, 'cpu')).toBe('1500m of 3860m (39%)');
+    expect(shareText(full.requested!.cpu, full.allocatable.cpu, 'cpu')).toBe(
+      '1500m of 3860m (39%)'
+    );
     expect(shareText(full.used!.memory, full.allocatable.memory, 'memory')).toBe(
       '6Gi of 12Gi (50%)'
     );
@@ -199,6 +201,12 @@ describe('nodeFullness', () => {
 
   it('has no use when metrics-server has no reading for the node', () => {
     expect(nodeFullness(node, pods).used).toBeUndefined();
+  });
+
+  it('keeps what the node can allocate, with requests unknown, when pods could not be read', () => {
+    const full = nodeFullness(node, undefined);
+    expect(full.allocatable.cpu).toBeCloseTo(3.86);
+    expect(full.requested).toBeUndefined();
   });
 });
 
