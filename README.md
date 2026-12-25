@@ -9,20 +9,24 @@
 Plugins for [Headlamp](https://headlamp.dev), the Kubernetes web UI, from Zoorik. This repository holds
 plugins, not Headlamp itself.
 
-## Coral
+## Zoorik
 
-[`coral/`](coral) shows [Zoorik Coral](https://zoorik.com/coral)'s recommendations inside Headlamp.
+[`coral/`](coral) shows what [Zoorik](https://zoorik.com) does in your cluster, inside Headlamp:
 
-- **Coral** in the sidebar lists every workload Coral has a recommendation for: its policy, whether
-  Coral applies it automatically or only shows it (and why), how many pods already run at the new
-  size, and where the rollout stands.
-- On a Deployment, StatefulSet, DaemonSet, Job, CronJob or Argo Rollout page, a **Coral** section shows
-  each container's CPU and memory request next to the one Coral recommends.
+- **Workload optimization**: each workload's CPU and memory requests next to the ones Zoorik
+  recommends, whether Zoorik applies them or only recommends them (and why), and where the rollout
+  stands.
+- **Monitoring**: how full each node is, and each app's CPU and memory used against what it requests,
+  with restarts and out-of-memory stops.
+- **Security**: whether the threat sensor runs on every node, the images Zoorik patched, the pods it
+  isolated during an attack, where blocking is on, and the network policies it wrote from real traffic.
+- **Links into Zoorik** on each app and on the cluster, to its savings, optimization, vulnerabilities,
+  risky settings and threats.
 
-The plugin reads the `Recommendation` objects (`recommendations.coral.zoorik.com`) that the Zoorik
-agent keeps in the cluster. It reads them with your own Kubernetes permissions and sends nothing
-anywhere. In a cluster without Coral, the Coral page says so and workload pages show nothing extra.
-Savings, held nodes and the cluster score are in the Coral console.
+It needs the Zoorik agent in the cluster for Zoorik's views and metrics-server for usage. It reads with
+your own Kubernetes permissions, changes nothing in the cluster and sends nothing anywhere: every action
+happens in Zoorik. One setting, each cluster's address or ID in Zoorik, lets its links open that cluster.
+[`coral/README.md`](coral/README.md) has the details.
 
 ## Build and install
 
@@ -49,6 +53,7 @@ says how. Before you open a pull request, run the checks CI runs, in `coral/`:
 npm ci
 npm run lint
 npm run tsc
+npm test
 npm run build
 npm run package
 ```
@@ -67,4 +72,4 @@ Apache-2.0, see [LICENSE](LICENSE). Copyright 2026 Zoorik Private Limited.
 ---
 
 <p align="center"><sub><a href="https://zoorik.com">zoorik.com</a> · <a href="https://zoorik.com/docs">Docs</a> · <a href="https://zoorik.com/security">Security</a> · <a href="https://github.com/getzoorik">Zoorik on GitHub</a></sub></p>
-<p align="center"><sub>The Zoorik, Coral and Amoeba names and logos belong to Zoorik Private Limited. Headlamp is a Kubernetes SIG UI project.</sub></p>
+<p align="center"><sub>The Zoorik name and logo belong to Zoorik Private Limited. Headlamp is a Kubernetes SIG UI project.</sub></p>
