@@ -49,7 +49,7 @@ export function RecommendationList() {
     <SectionBox title={TITLE} headerProps={{ actions: zoorikLinks(cluster, ['savings']) }}>
       <SimpleTable
         errorMessage={readProblem(error, 'recommendations.coral.zoorik.com')}
-        emptyMessage="No recommendations yet. Zoorik writes the first ones about 30 to 40 minutes after the cluster connects."
+        emptyMessage="No recommendations yet. Zoorik writes them once it has enough usage history."
         defaultSortingColumn={1}
         columns={[
           { label: 'Workload', getter: (row: RecommendationData) => targetText(row.spec) },
