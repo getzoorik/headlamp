@@ -33,20 +33,21 @@ import { useZoorikCluster } from './settings';
 import { NotInstalled, zoorikLinks } from './states';
 import { isLive } from './usage';
 
-const { DaemonSet, NetworkPolicy, Node } = K8s.ResourceClasses;
+const { DaemonSet, NetworkPolicy, Node, Pod } = K8s.ResourceClasses;
 
 function appText(app?: AppRef): string {
   return app ? appKey(app) : 'Not known';
 }
 
-function SensorSection({ pods, podProblem }: { pods: PodData[]; podProblem: string | null }) {
+function SensorSection() {
   const cluster = useZoorikCluster();
   const [sensor, sensorError] = DaemonSet.useGet(SENSOR.name, SENSOR.namespace);
   const [nodes, nodeError] = Node.useList();
+  const [sensorPods, podError] = Pod.useList({ namespace: SENSOR.namespace });
   const title = 'Threat sensor';
   const links = { actions: zoorikLinks(cluster, ['threats']) };
 
-  if ((!sensor && !sensorError) || (!nodes && !nodeError)) {
+  if ((!sensor && !sensorError) || (!nodes && !nodeError) || (!sensorPods && !podError)) {
     return <Loader title="Reading the threat sensor" />;
   }
   if (sensorError?.status === 404) {
@@ -57,7 +58,9 @@ function SensorSection({ pods, podProblem }: { pods: PodData[]; podProblem: stri
     );
   }
   const problem =
-    readProblem(sensorError, 'DaemonSets') ?? readProblem(nodeError, 'nodes') ?? podProblem;
+    readProblem(sensorError, 'DaemonSets') ??
+    readProblem(nodeError, 'nodes') ??
+    readProblem(podError, `pods in ${SENSOR.namespace}`);
   if (problem) {
     return (
       <SectionBox title={title} headerProps={links}>
@@ -67,7 +70,7 @@ function SensorSection({ pods, podProblem }: { pods: PodData[]; podProblem: stri
   }
   const coverage = sensorCoverage(
     (nodes ?? []).map(node => node.jsonData as NodeData),
-    pods.filter(pod => pod.metadata.namespace === SENSOR.namespace)
+    (sensorPods ?? []).map(pod => pod.jsonData as PodData)
   );
   return (
     <SectionBox title={title} headerProps={links}>
@@ -143,7 +146,7 @@ export function SecurityPage() {
 
   return (
     <>
-      <SensorSection pods={podData} podProblem={problem} />
+      <SensorSection />
       <SectionBox
         title="Images Zoorik replaced"
         headerProps={{ actions: zoorikLinks(cluster, ['vulnerabilities', 'risks']) }}
