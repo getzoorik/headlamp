@@ -35,6 +35,6 @@ annotations:
     - kind: changed
       description: The plugin shows the Zoorik name throughout
   headlamp/plugin/archive-url: "https://github.com/getzoorik/headlamp/releases/download/coral-v0.2.0/coral-0.2.0.tar.gz"
-  headlamp/plugin/archive-checksum: "sha256:e2566a0d8f4ec7df251fa5fabaf4ef665231717384c5020a18e1361265505b1a"
+  headlamp/plugin/archive-checksum: "sha256:2da20669dff911c6d84634c3ed5e87ee3a00591fbdd061a39e9497b84b9097fe"
   headlamp/plugin/version-compat: ">=0.46.0"
   headlamp/plugin/distro-compat: "in-cluster,web,app"
