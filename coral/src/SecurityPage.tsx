@@ -30,13 +30,13 @@ import { NetworkPolicyData, NodeData, PodData } from './kube';
 import { readProblem } from './problems';
 import { Recommendation } from './resources';
 import { useZoorikCluster } from './settings';
-import { NotInstalled, zoorikLinks } from './states';
+import { AppLink, NotInstalled, zoorikLinks } from './states';
 import { isLive } from './usage';
 
 const { DaemonSet, NetworkPolicy, Node, Pod } = K8s.ResourceClasses;
 
-function appText(app?: AppRef): string {
-  return app ? appKey(app) : 'Not known';
+function AppCell({ app }: { app?: AppRef }) {
+  return app ? <AppLink app={app}>{appKey(app)}</AppLink> : <>Not known</>;
 }
 
 function SensorSection() {
@@ -155,7 +155,7 @@ export function SecurityPage() {
           errorMessage={problem}
           emptyMessage="No running pod has an image Zoorik replaced."
           columns={[
-            { label: 'App', getter: (row: PatchedRow) => appKey(row.app) },
+            { label: 'App', getter: (row: PatchedRow) => <AppCell app={row.app} /> },
             { label: 'Container', getter: (row: PatchedRow) => row.container },
             { label: 'Change', getter: (row: PatchedRow) => CHANGE_WORDS[row.change] },
             { label: 'Was', getter: (row: PatchedRow) => row.was },
@@ -197,7 +197,7 @@ export function SecurityPage() {
           errorMessage={problem}
           emptyMessage="No app has blocking on."
           columns={[
-            { label: 'App', getter: (row: BlockingRow) => appKey(row.app) },
+            { label: 'App', getter: (row: BlockingRow) => <AppCell app={row.app} /> },
             { label: 'Blocked', getter: (row: BlockingRow) => row.rules.join(', ') },
             { label: 'Pods', getter: (row: BlockingRow) => row.pods },
           ]}
@@ -216,7 +216,7 @@ export function SecurityPage() {
               ),
             },
             { label: 'Namespace', getter: (row: PolicyRow) => row.policy.namespace },
-            { label: 'App', getter: (row: PolicyRow) => appText(row.policy.app) },
+            { label: 'App', getter: (row: PolicyRow) => <AppCell app={row.policy.app} /> },
             {
               label: 'Traffic learned',
               getter: (row: PolicyRow) => routesSummary(row.policy.routes),

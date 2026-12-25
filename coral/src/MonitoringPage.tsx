@@ -1,5 +1,11 @@
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
-import { Loader, SectionBox, SimpleTable } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
+import {
+  Link as HeadlampLink,
+  Loader,
+  SectionBox,
+  SimpleTable,
+} from '@kinvolk/headlamp-plugin/lib/CommonComponents';
+import type { KubeObject } from '@kinvolk/headlamp-plugin/lib/K8s/KubeObject';
 import { Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { AppRef, groupByApp } from './apps';
@@ -7,6 +13,7 @@ import { usePodsWithApps, usePodUsage } from './data';
 import { MetricsData, NodeData } from './kube';
 import { metricsProblem, readProblem } from './problems';
 import { METRICS_REFRESH_MS, NodeMetrics } from './resources';
+import { AppLink } from './states';
 import {
   AppUsage,
   appUsage,
@@ -21,7 +28,7 @@ import {
 const { Node } = K8s.ResourceClasses;
 
 interface NodeRow {
-  name: string;
+  node: KubeObject;
   fullness: NodeFullness;
 }
 
@@ -54,7 +61,7 @@ export function MonitoringPage() {
       (nodeMetrics ?? []).map(item => [item.jsonData.metadata.name, item.jsonData as MetricsData])
     );
     return (nodes ?? []).map(node => ({
-      name: node.jsonData.metadata.name,
+      node,
       fullness: nodeFullness(
         node.jsonData as NodeData,
         podData,
@@ -84,7 +91,10 @@ export function MonitoringPage() {
           errorMessage={readProblem(nodeError, 'nodes') ?? podProblem}
           emptyMessage="This cluster has no nodes."
           columns={[
-            { label: 'Node', getter: (row: NodeRow) => row.name },
+            {
+              label: 'Node',
+              getter: (row: NodeRow) => <HeadlampLink kubeObject={row.node} />,
+            },
             { label: 'CPU requested', getter: (row: NodeRow) => requestedOnNode(row, 'cpu') },
             { label: 'CPU used', getter: (row: NodeRow) => usedOnNode(row, 'cpu') },
             {
@@ -101,7 +111,14 @@ export function MonitoringPage() {
           errorMessage={podProblem}
           emptyMessage="No pods are running in this cluster."
           columns={[
-            { label: 'App', getter: (row: AppRow) => `${row.app.kind}/${row.app.name}` },
+            {
+              label: 'App',
+              getter: (row: AppRow) => (
+                <AppLink app={row.app}>
+                  {row.app.kind}/{row.app.name}
+                </AppLink>
+              ),
+            },
             { label: 'Namespace', getter: (row: AppRow) => row.app.namespace },
             { label: 'Pods', getter: (row: AppRow) => row.usage.pods },
             { label: 'CPU used of requested', getter: (row: AppRow) => usedText(row.usage, 'cpu') },
