@@ -1,21 +1,30 @@
-import { Link } from '@mui/material';
+import { Link, Typography } from '@mui/material';
+import { AppRef } from './apps';
+import { actions, Page, ZOORIK_HOME, ZoorikCluster } from './links';
 
-export function loadError(error: { status?: number; message?: string } | null): string | null {
-  if (!error) {
-    return null;
-  }
-  if (error.status === 403) {
-    return 'Your account cannot read Coral recommendations (recommendations.coral.zoorik.com) in this cluster.';
-  }
-  return error.message || 'Coral recommendations could not be read.';
+/** A section header's links into Zoorik, opening in a new tab. */
+export function zoorikLinks(cluster: ZoorikCluster | undefined, pages: Page[], app?: AppRef) {
+  const links = actions(cluster, pages, app).map(action => (
+    <Link key={action.href} href={action.href} target="_blank" rel="noopener noreferrer">
+      {action.label}
+    </Link>
+  ));
+  return cluster
+    ? [
+        <Typography key="lead" variant="body2" color="text.secondary">
+          Open in Zoorik:
+        </Typography>,
+        ...links,
+      ]
+    : links;
 }
 
 export function NotInstalled() {
   return (
     <>
-      Coral is not installed in this cluster. To connect it, see{' '}
-      <Link href="https://zoorik.com/coral" target="_blank" rel="noopener noreferrer">
-        zoorik.com/coral
+      The Zoorik agent is not installed in this cluster. To connect the cluster, open{' '}
+      <Link href={ZOORIK_HOME} target="_blank" rel="noopener noreferrer">
+        Zoorik
       </Link>
       .
     </>
