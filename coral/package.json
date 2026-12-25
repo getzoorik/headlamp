@@ -1,9 +1,9 @@
 {
   "name": "coral",
-  "version": "0.1.0",
-  "description": "Coral's recommendations for each workload, inside Headlamp",
+  "version": "0.2.0",
+  "description": "What Zoorik does in your cluster, inside Headlamp",
   "license": "Apache-2.0",
-  "homepage": "https://zoorik.com/coral",
+  "homepage": "https://zoorik.com",
   "repository": {
     "type": "git",
     "url": "https://github.com/getzoorik/headlamp.git",
@@ -26,7 +26,6 @@
     "headlamp",
     "headlamp-plugin",
     "kubernetes",
-    "coral",
     "zoorik"
   ],
   "prettier": "@headlamp-k8s/eslint-config/prettier-config",
