@@ -1,6 +1,6 @@
 {
   "name": "coral",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "What Zoorik does in your cluster, inside Headlamp",
   "license": "Apache-2.0",
   "homepage": "https://zoorik.com",
