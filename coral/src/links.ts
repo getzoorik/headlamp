@@ -6,10 +6,9 @@ import { appKey, AppRef } from './apps';
  */
 
 export const ZOORIK_HOME = 'https://app.zoorik.com';
-const CONSOLE_BASE = `${ZOORIK_HOME}/coral`;
 const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const BARE_ID = new RegExp(`^${ID}$`, 'i');
-const CLUSTER_PATH = new RegExp(`^(.*)/clusters/(${ID})(?:/|$)`, 'i');
+const CLUSTER_PATH = new RegExp(`^/clusters/(${ID})(?:/|$)`, 'i');
 
 /** The plugin's one setting: each Headlamp cluster's pasted Zoorik link, by Headlamp cluster name. */
 export interface Settings {
@@ -27,14 +26,13 @@ function zoorikHost(hostname: string): boolean {
 }
 
 /**
- * A pasted cluster link (https://app.zoorik.com/coral/clusters/<id>/...) or a bare cluster id, read
- * into the console's address and the id. Anything else, or a link to a host outside zoorik.com, is
- * undefined.
+ * A pasted cluster link (https://app.zoorik.com/clusters/<id>/...) or a bare cluster id, read into the
+ * console's address and the id. Anything else, or a link to a host outside zoorik.com, is undefined.
  */
 export function parseZoorikLink(pasted?: string | null): ZoorikCluster | undefined {
   const text = (pasted ?? '').trim();
   if (BARE_ID.test(text)) {
-    return { base: CONSOLE_BASE, clusterId: text.toLowerCase() };
+    return { base: ZOORIK_HOME, clusterId: text.toLowerCase() };
   }
   let url: URL;
   try {
@@ -46,7 +44,7 @@ export function parseZoorikLink(pasted?: string | null): ZoorikCluster | undefin
   if (url.protocol !== 'https:' || !zoorikHost(url.hostname) || !match) {
     return undefined;
   }
-  return { base: `${url.origin}${match[1]}`, clusterId: match[2].toLowerCase() };
+  return { base: url.origin, clusterId: match[1].toLowerCase() };
 }
 
 /** What the setting says under a pasted value. */
