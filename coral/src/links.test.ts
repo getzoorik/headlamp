@@ -9,18 +9,18 @@ import {
 } from './links';
 
 const ID = '3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b';
-const prod = { base: 'https://app.zoorik.com/coral', clusterId: ID };
+const prod = { base: 'https://app.zoorik.com', clusterId: ID };
 const web = { namespace: 'shop', kind: 'Deployment', name: 'web' };
 
 describe('parseZoorikLink', () => {
   it('reads a pasted cluster address, from any page of the cluster', () => {
-    expect(parseZoorikLink(`https://app.zoorik.com/coral/clusters/${ID}`)).toEqual(prod);
-    expect(
-      parseZoorikLink(`https://app.zoorik.com/coral/clusters/${ID}/guard/risks?tab=apps`)
-    ).toEqual(prod);
-    expect(
-      parseZoorikLink(`  https://app.zoorik.com/coral/clusters/${ID.toUpperCase()}/  `)
-    ).toEqual(prod);
+    expect(parseZoorikLink(`https://app.zoorik.com/clusters/${ID}`)).toEqual(prod);
+    expect(parseZoorikLink(`https://app.zoorik.com/clusters/${ID}/guard/risks?tab=apps`)).toEqual(
+      prod
+    );
+    expect(parseZoorikLink(`  https://app.zoorik.com/clusters/${ID.toUpperCase()}/  `)).toEqual(
+      prod
+    );
   });
 
   it('reads a bare cluster id as a cluster on app.zoorik.com', () => {
@@ -29,19 +29,20 @@ describe('parseZoorikLink', () => {
   });
 
   it('keeps another Zoorik host the address was pasted from', () => {
-    expect(parseZoorikLink(`https://lab.zoorik.com/coral/clusters/${ID}/impact`)).toEqual({
-      base: 'https://lab.zoorik.com/coral',
+    expect(parseZoorikLink(`https://lab.zoorik.com/clusters/${ID}/impact`)).toEqual({
+      base: 'https://lab.zoorik.com',
       clusterId: ID,
     });
   });
 
   it('refuses anything that is not a Zoorik cluster address', () => {
-    expect(parseZoorikLink(`https://example.com/coral/clusters/${ID}`)).toBeUndefined();
+    expect(parseZoorikLink(`https://example.com/clusters/${ID}`)).toBeUndefined();
     expect(parseZoorikLink(`https://zoorik.com.evil.io/clusters/${ID}`)).toBeUndefined();
-    expect(parseZoorikLink(`http://app.zoorik.com/coral/clusters/${ID}`)).toBeUndefined();
-    expect(parseZoorikLink('https://app.zoorik.com/coral/clusters/not-an-id')).toBeUndefined();
-    expect(parseZoorikLink(`https://app.zoorik.com/coral/clusters/${ID}x`)).toBeUndefined();
-    expect(parseZoorikLink('https://app.zoorik.com/coral')).toBeUndefined();
+    expect(parseZoorikLink(`http://app.zoorik.com/clusters/${ID}`)).toBeUndefined();
+    expect(parseZoorikLink(`https://app.zoorik.com/elsewhere/clusters/${ID}`)).toBeUndefined();
+    expect(parseZoorikLink('https://app.zoorik.com/clusters/not-an-id')).toBeUndefined();
+    expect(parseZoorikLink(`https://app.zoorik.com/clusters/${ID}x`)).toBeUndefined();
+    expect(parseZoorikLink('https://app.zoorik.com/clusters')).toBeUndefined();
     expect(parseZoorikLink('just words')).toBeUndefined();
     expect(parseZoorikLink('')).toBeUndefined();
     expect(parseZoorikLink(undefined)).toBeUndefined();
@@ -66,7 +67,7 @@ describe('savedCluster and settingHelp', () => {
 });
 
 describe('pageHref', () => {
-  const root = `https://app.zoorik.com/coral/clusters/${ID}`;
+  const root = `https://app.zoorik.com/clusters/${ID}`;
 
   it('opens an app’s pages, its key encoded', () => {
     expect(pageHref(prod, 'optimization', web)).toBe(
